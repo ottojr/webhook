@@ -1,0 +1,45 @@
+FROM python:3.11-slim as builder
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y \
+    wget \
+    unzip \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN wget https://download.oracle.com/otn_software/linux/instantclient/instantclient-basiclite-linuxx64.zip \
+    && unzip instantclient-basiclite-linuxx64.zip -d /opt/oracle \
+    && rm instantclient-basiclite-linuxx64.zip
+
+FROM python:3.11-slim
+
+WORKDIR /app
+
+ENV TZ=America/Fortaleza
+
+RUN apt-get update && apt-get install -y \
+    libaio1 \
+    tzdata \
+    curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && ln -snf /usr/share/zoneinfo/$TZ /etc/localtime \
+    && echo $TZ > /etc/timezone
+
+COPY --from=builder /opt/oracle /opt/oracle
+
+ENV LD_LIBRARY_PATH=/opt/oracle/instantclient_21_11:$LD_LIBRARY_PATH
+
+COPY . .
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir -r requirements.txt
+
+RUN useradd -m -u 1000 webhookuser && chown -R webhookuser:webhookuser /app
+USER webhookuser
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:8000/health || exit 1
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

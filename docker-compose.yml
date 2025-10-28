@@ -1,0 +1,31 @@
+version: '3.8'
+
+services:
+  webhook-api:
+    build: .
+    ports:
+      - "8070:8070"
+    environment:
+      - TZ=America/Fortaleza
+      - ENVIRONMENT=production
+      - ORACLE_USER=${ORACLE_USER}
+      - ORACLE_PASSWORD=${ORACLE_PASSWORD}
+      - ORACLE_DSN=${ORACLE_DSN}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
+      - ADMIN_API_KEY=${ADMIN_API_KEY}
+    volumes:
+      - ./logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8070/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+    environment:
+      - TZ=America/Fortaleza
+    restart: unless-stopped

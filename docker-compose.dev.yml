@@ -1,0 +1,22 @@
+version: '3.8'
+
+services:
+  webhook-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - TZ=America/Fortaleza
+      - ENVIRONMENT=development
+      - ORACLE_USER=${ORACLE_USER}
+      - ORACLE_PASSWORD=${ORACLE_PASSWORD}
+      - ORACLE_DSN=${ORACLE_DSN}
+      - JWT_SECRET_KEY=dev-secret-key-change-in-production
+      - API_KEY=dev-api-key-change-in-production
+    volumes:
+      - .:/app
+      - ./logs:/app/logs
+    restart: unless-stopped
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
